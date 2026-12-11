@@ -1,10 +1,16 @@
 import ctypes
 import sys
 
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MScrollArea import TransparentSmoothScrollAreaWidget
 from MetaverseSDK.MetaverseUI.MWidgets.MApplication import SingleApplication
+from MetaverseSDK.MetaverseResource.MetaverseFluentIcon import MetaverseFluentIcon
+from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QApplication, QWidget
-from PyQt5.QtCore import Qt, QLocale, QTimer, QSize, QEventLoop
-from qfluentwidgets import FluentWindow, setTheme, FluentIcon, NavigationItemPosition, FluentTranslator,SplashScreen
+from PyQt5.QtCore import Qt, QLocale, QTimer, QSize, QEventLoop, QEasingCurve
+from qfluentwidgets import FluentWindow, setTheme, FluentIcon, NavigationItemPosition, FluentTranslator, SplashScreen, \
+    SplitFluentWindow, FlowLayout, ElevatedCardWidget, Theme, CardWidget, SmoothScrollArea
+
+from MetaverseSDK.MetaverseResource import MetaverseQRC
 
 
 class MainUI(FluentWindow):
@@ -18,8 +24,8 @@ class MainUI(FluentWindow):
     def init_window(self):
         # 基础属性
         self.setWindowTitle("元境密钥保险库")
-        #self.setWindowIcon(BIP.get("VEM"))
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("VEM")
+        self.setWindowIcon(QIcon("MKV.ico"))
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("MKV")
 
         # 更新云母效果
         self.setMicaEffectEnabled(True)
@@ -37,11 +43,12 @@ class MainUI(FluentWindow):
         self.navigationInterface.setExpandWidth(170)  # 固定抽屉长度
 
         # 主页
-        self.Home = QWidget(self)
-        self.Home.setObjectName("Home")
+        self.Vault = QWidget(self)
+        self.Vault.setObjectName("Vault")
+        self.init_Vault() # 初始化保险库
         self.addSubInterface(
-            self.Home,
-            FluentIcon.HOME,
+            self.Vault,
+            MetaverseFluentIcon.StrongBox,
             "保险库"
         )
 
@@ -54,7 +61,6 @@ class MainUI(FluentWindow):
             "环境"
         )
 
-
         # 设置
         self.Setting = QWidget(self)
         self.Setting.setObjectName("setting")
@@ -64,6 +70,20 @@ class MainUI(FluentWindow):
             "设置",
             position=NavigationItemPosition.BOTTOM
         )
+
+    # 初始化保险库
+    def init_Vault(self):
+        # 嵌入垂直布局
+        vlayout = FlowLayout(self.Vault,needAni=True)
+        vlayout.setAnimation(250, QEasingCurve.OutQuad)
+
+        self.setting_scrollArea = TransparentSmoothScrollAreaWidget()
+        self.setting_scrollArea.addWidget()
+
+        for i in range(50):
+            card = CardWidget()
+            card.setFixedSize(180,180)
+            vlayout.addWidget(card)
 
     # 关闭事件
     def closeEvent(self, event):
@@ -86,7 +106,7 @@ if __name__ == "__main__":
     # 使用高 DPI 像素映射
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
 
-    app = SingleApplication("VEM",sys.argv)
+    app = SingleApplication("MKV",sys.argv)
 
     # 静默退出
     if app.isAlreadyRunning():
@@ -97,6 +117,8 @@ if __name__ == "__main__":
 
     mainWin = MainUI()
     mainWin.show()
+
+    setTheme(Theme.DARK)
 
     app.main_window = mainWin
 
