@@ -1,11 +1,13 @@
 import ctypes
 import sys
 
-from MetaverseSDK.MetaverseUI.MFluentWidgets.MScrollArea import TransparentSmoothScrollAreaWidget
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MScrollArea import TransparentSmoothFScrollArea,TransparentASmoothFScrollArea
 from MetaverseSDK.MetaverseUI.MWidgets.MApplication import SingleApplication
 from MetaverseSDK.MetaverseResource.MetaverseFluentIcon import MetaverseFluentIcon
+from MetaverseSDK.MetaverseUI.MWidgets.MLayout import SeamlessVLayout
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MCard import IconCard
 from PyQt5.QtGui import QIcon
-from PyQt5.QtWidgets import QApplication, QWidget
+from PyQt5.QtWidgets import QApplication, QWidget,QVBoxLayout
 from PyQt5.QtCore import Qt, QLocale, QTimer, QSize, QEventLoop, QEasingCurve
 from qfluentwidgets import FluentWindow, setTheme, FluentIcon, NavigationItemPosition, FluentTranslator, SplashScreen, \
     SplitFluentWindow, FlowLayout, ElevatedCardWidget, Theme, CardWidget, SmoothScrollArea
@@ -74,16 +76,22 @@ class MainUI(FluentWindow):
     # 初始化保险库
     def init_Vault(self):
         # 嵌入垂直布局
-        vlayout = FlowLayout(self.Vault,needAni=True)
-        vlayout.setAnimation(250, QEasingCurve.OutQuad)
+        vlayout = QVBoxLayout(self.Vault)
 
-        self.setting_scrollArea = TransparentSmoothScrollAreaWidget()
-        self.setting_scrollArea.addWidget()
+        self.setting_scrollArea = TransparentASmoothFScrollArea(needAni=True)
+        self.setting_scrollArea.setAnimation(250, QEasingCurve.OutQuad)
+        vlayout.addWidget(self.setting_scrollArea)
 
-        for i in range(50):
+
+        for i in range(300):
             card = CardWidget()
-            card.setFixedSize(180,180)
-            vlayout.addWidget(card)
+            card.setFixedSize(215,215)
+            self.setting_scrollArea.addWidget(card)
+
+        card = IconCard(FluentIcon.ADD)
+        card.setFixedSize(215, 215)
+        card.setIcoFixedSize(50, 50)
+        self.setting_scrollArea.addWidget(card)
 
     # 关闭事件
     def closeEvent(self, event):
