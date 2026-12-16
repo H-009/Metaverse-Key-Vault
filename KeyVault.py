@@ -1,16 +1,19 @@
 import ctypes
+import os
 import sys
 
-from MetaverseSDK.MetaverseUI.MFluentWidgets.MScrollArea import TransparentSmoothFScrollArea,TransparentASmoothFScrollArea
+from MetaverseSDK.MetaverseTool.Config.JsonConfigPool import JCP
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MMessageBox import SelectCardMessageBox
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MScrollArea import TransparentSmoothAFScrollArea, \
+    TransparentSmoothFScrollArea
 from MetaverseSDK.MetaverseUI.MWidgets.MApplication import SingleApplication
 from MetaverseSDK.MetaverseResource.MetaverseFluentIcon import MetaverseFluentIcon
-from MetaverseSDK.MetaverseUI.MWidgets.MLayout import SeamlessVLayout
-from MetaverseSDK.MetaverseUI.MFluentWidgets.MCard import IconCard
+from MetaverseSDK.MetaverseUI.MFluentWidgets.MCard import IconCard,TitleIconCard
+from MetaverseSDK.MetaverseTool import FilePath
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QApplication, QWidget,QVBoxLayout
-from PyQt5.QtCore import Qt, QLocale, QTimer, QSize, QEventLoop, QEasingCurve
-from qfluentwidgets import FluentWindow, setTheme, FluentIcon, NavigationItemPosition, FluentTranslator, SplashScreen, \
-    SplitFluentWindow, FlowLayout, ElevatedCardWidget, Theme, CardWidget, SmoothScrollArea
+from PyQt5.QtCore import Qt, QLocale, QEasingCurve, QTimer
+from qfluentwidgets import FluentWindow, setTheme, FluentIcon, NavigationItemPosition, FluentTranslator, Theme, Dialog
 
 from MetaverseSDK.MetaverseResource import MetaverseQRC
 
@@ -18,6 +21,10 @@ from MetaverseSDK.MetaverseResource import MetaverseQRC
 class MainUI(FluentWindow):
     def __init__(self):
         super().__init__()
+        self.last_selected_strongbox = None
+
+        self.appdata_path = FilePath.get_appdata_roaming_path("Metaverse Key Vault")
+        self.config_path = os.path.join(self.appdata_path,"config.json")
 
         self.init_window()  # 初始化窗口
         self.init_navigationInterface()  # 初始化导航栏
@@ -55,12 +62,12 @@ class MainUI(FluentWindow):
         )
 
         # 虚拟环境
-        self.VenvManage = QWidget(self)
-        self.VenvManage.setObjectName("VenvManage")
+        self.Unlock = QWidget(self)
+        self.Unlock.setObjectName("Unlock")
         self.addSubInterface(
-            self.VenvManage,
-            FluentIcon.LIBRARY,
-            "环境"
+            self.Unlock,
+            MetaverseFluentIcon.Open,
+            "解锁台"
         )
 
         # 设置
@@ -78,28 +85,87 @@ class MainUI(FluentWindow):
         # 嵌入垂直布局
         vlayout = QVBoxLayout(self.Vault)
 
-        self.setting_scrollArea = TransparentASmoothFScrollArea(needAni=True)
-        self.setting_scrollArea.setAnimation(250, QEasingCurve.OutQuad)
-        vlayout.addWidget(self.setting_scrollArea)
+        self.vault_scrollArea = TransparentSmoothAFScrollArea(needAni=True)
+        self.vault_scrollArea.setAnimation(250, QEasingCurve.OutQuad)
+        vlayout.addWidget(self.vault_scrollArea)
 
 
-        for i in range(300):
-            card = CardWidget()
+        for i in range(50):
+            card = TitleIconCard(MetaverseFluentIcon.StrongBox,"MyStrongBox")
             card.setFixedSize(215,215)
-            self.setting_scrollArea.addWidget(card)
+            card.setIcoFixedSize(80, 80)
+            card.clicked.connect(lambda c=card:self.selection_strongbox(c))
+            self.vault_scrollArea.addWidget(card)
 
-        card = IconCard(FluentIcon.ADD)
-        card.setFixedSize(215, 215)
-        card.setIcoFixedSize(50, 50)
-        self.setting_scrollArea.addWidget(card)
+        # 添加保险箱卡片
+        self.add_strongbox_card = IconCard(FluentIcon.ADD)
+        self.add_strongbox_card.setFixedSize(215, 215)
+        self.add_strongbox_card.setIcoFixedSize(50, 50)
+        #self.add_strongbox_card.setProperty()
+        self.add_strongbox_card.clicked.connect(self.add_card)
+        self.vault_scrollArea.addWidget(self.add_strongbox_card)
+
+        # 取消选择保险箱计时器
+        self.deselect_strongbox_timer = QTimer(self)
+        self.deselect_strongbox_timer.setSingleShot(True)  # 单次触发
+        self.deselect_strongbox_timer.timeout.connect(self.clear_selection_strongbox)
 
     # 关闭事件
     def closeEvent(self, event):
         super().closeEvent(event)
 
+    # 添加保险箱
+    def add_card(self):
+        dialog = SelectCardMessageBox("新的保险箱...",self)
+        dialog.addCard(FluentIcon.ADD,"添加保险箱","add_strongbox")
+        dialog.addCard(MetaverseFluentIcon.StrongBox,"导入保险箱","import_strongbox")
+        dialog.setHorizontalScrollBarHide()
+        if dialog.exec() == Dialog.Accepted:
+            # 从实例属性中获取结果
+            selected_id = dialog.selected_id
+            print(selected_id)
+
+    # 选择保险箱
+    def selection_strongbox(self,c):
+        try:
+            if self.last_selected_strongbox == c:
+                c.setText("MyStrongBox")
+                c.setIcon(MetaverseFluentIcon.StrongBox)
+                self.last_selected_strongbox = None
+                self.deselect_strongbox_timer.stop()
+                print(1)
+            elif self.last_selected_strongbox is None:
+                c.setText("解锁保险箱")
+                c.setIcon(MetaverseFluentIcon.Unlock)
+                self.last_selected_strongbox = c
+                self.deselect_strongbox_timer.start(2000)
+                print(2)
+            else:
+                self.last_selected_strongbox.setText("MyStrongBox")
+                self.last_selected_strongbox.setIcon(MetaverseFluentIcon.StrongBox)
+                c.setText("解锁保险箱")
+                c.setIcon(MetaverseFluentIcon.Unlock)
+                self.last_selected_strongbox = c
+                self.deselect_strongbox_timer.start(2000)
+                print(3)
+        except Exception as a:
+            print(a)
+
+    # 取消选择保险箱
+    def clear_selection_strongbox(self):
+        self.last_selected_strongbox.setText("MyStrongBox")
+        self.last_selected_strongbox.setIcon(MetaverseFluentIcon.StrongBox)
+        self.last_selected_strongbox = None
+
+
+
 if __name__ == "__main__":
+
+    config = os.path.join(FilePath.get_appdata_roaming_path("Metaverse Key Vault"),"config.json")
+    theme = JCP.get("config.json", ["setting", "theme_model"], "LIGHT")
+
     # 加入池
-    #JCP.load("config.json")
+    JCP.load(config)
 
     # 创建翻译器
     translator = FluentTranslator(QLocale(QLocale.Chinese, QLocale.China))
@@ -123,10 +189,16 @@ if __name__ == "__main__":
     # 安装翻译器
     app.installTranslator(translator)
 
+
+    if theme == "LIGHT":
+        setTheme(Theme.DARK)
+    elif theme == "DARK":
+        setTheme(Theme.DARK)
+    else:
+        setTheme(Theme.AUTO)
+
     mainWin = MainUI()
     mainWin.show()
-
-    setTheme(Theme.DARK)
 
     app.main_window = mainWin
 
